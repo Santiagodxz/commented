@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -40,22 +39,19 @@ export class RegisterComponent {
     }
 
     this.loading.set(true);
-    this.authService
-      .register({
-        name: this.name.trim(),
-        email: this.email.trim(),
-        password: this.password,
-      })
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: () => {
-          this.loading.set(false);
-          this.router.navigateByUrl('/');
-        },
-        error: (err) => {
-          this.loading.set(false);
-          this.errorMsg.set(extractErrorMessage(err, 'No se pudo registrar el usuario'));
-        },
-      });
+    this.authService.register({
+      name: this.name.trim(),
+      email: this.email.trim(),
+      password: this.password,
+    }).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.router.navigateByUrl('/');
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMsg.set(extractErrorMessage(err, 'No se pudo registrar el usuario'));
+      },
+    });
   }
 }

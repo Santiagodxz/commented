@@ -1,11 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { extractErrorMessage } from '../../utils/error.util';
-import { safeReturnUrl } from '../../utils/safe-return-url.util';
 
 @Component({
   selector: 'app-login',
@@ -17,7 +15,6 @@ import { safeReturnUrl } from '../../utils/safe-return-url.util';
 export class LoginComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
 
   email = '';
   password = '';
@@ -32,19 +29,15 @@ export class LoginComponent {
     }
 
     this.loading.set(true);
-    this.authService
-      .login({ email: this.email.trim(), password: this.password })
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: () => {
-          this.loading.set(false);
-          const safe = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-          this.router.navigateByUrl(safe);
-        },
-        error: (err) => {
-          this.loading.set(false);
-          this.errorMsg.set(extractErrorMessage(err, 'No se pudo iniciar sesión'));
-        },
-      });
+    this.authService.login({ email: this.email.trim(), password: this.password }).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.router.navigateByUrl('/');
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMsg.set(extractErrorMessage(err, 'No se pudo iniciar sesión'));
+      },
+    });
   }
 }

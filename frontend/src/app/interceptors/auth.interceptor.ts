@@ -3,9 +3,6 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
-import { safeReturnUrl } from '../utils/safe-return-url.util';
-
-const NO_REDIRECT_ON_401: readonly string[] = ['/login', '/register'];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -18,12 +15,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((err: HttpErrorResponse) => {
-      const onAuthRoute = NO_REDIRECT_ON_401.some((r) => router.url.startsWith(r));
-      if (err.status === 401 && !onAuthRoute) {
+      if (err.status === 401) {
         auth.clearSession();
-        router.navigate(['/login'], {
-          queryParams: { returnUrl: safeReturnUrl(router.url) },
-        });
+        router.navigate(['/login']);
       }
       return throwError(() => err);
     }),

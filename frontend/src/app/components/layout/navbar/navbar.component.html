@@ -16,7 +16,7 @@
         </li>
       </ul>
       <ul class="navbar-nav">
-        @if (isAuthenticated$ | async) {
+        @if (isAuthenticated) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/favorites">Favoritos</a>
           </li>

@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
@@ -12,14 +12,26 @@ import { AuthService } from '../../../services/auth.service';
 })
 export class NavbarComponent {
   private authService = inject(AuthService);
+  private router = inject(Router);
 
-  isAuthenticated$ = this.authService.isAuthenticated$;
+  get isAuthenticated(): boolean {
+    return this.authService.isAuthenticated();
+  }
 
   get userName(): string | null {
     return this.authService.getUser()?.name ?? null;
   }
 
   logout() {
-    this.authService.logout().subscribe();
+    this.authService.logout().subscribe({
+      next: () => {
+        this.authService.clearSession();
+        this.router.navigateByUrl('/');
+      },
+      error: () => {
+        this.authService.clearSession();
+        this.router.navigateByUrl('/');
+      },
+    });
   }
 }

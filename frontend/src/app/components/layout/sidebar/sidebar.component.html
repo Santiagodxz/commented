@@ -4,7 +4,7 @@
     <li class="nav-item">
       <a class="nav-link" routerLink="/">Inicio</a>
     </li>
-    @if (isAuthenticated$ | async) {
+    @if (isAuthenticated) {
       <li class="nav-item">
         <a class="nav-link" routerLink="/products">Productos</a>
       </li>

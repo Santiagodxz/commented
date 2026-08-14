@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, BehaviorSubject, finalize, tap } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 import { User } from '../models/user';
 
 interface LoginDto {
@@ -29,9 +29,8 @@ export class AuthService {
   private readonly base = 'http://localhost:3000/auth';
   private readonly tokenKey = 'accessToken';
   private readonly userKey = 'authUser';
-  private readonly authenticatedSubject = new BehaviorSubject<boolean>(this.hasToken());
 
-  readonly isAuthenticated$ = this.authenticatedSubject.asObservable();
+  readonly isAuth = signal<boolean>(this.hasToken());
 
   login(credentials: LoginDto): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.base}/login`, credentials).pipe(
@@ -46,9 +45,7 @@ export class AuthService {
   }
 
   logout(): Observable<LogoutResponse> {
-    return this.http.post<LogoutResponse>(`${this.base}/logout`, {}).pipe(
-      finalize(() => this.clearSession()),
-    );
+    return this.http.post<LogoutResponse>(`${this.base}/logout`, {});
   }
 
   getToken(): string | null {
@@ -57,7 +54,6 @@ export class AuthService {
 
   getUser(): User | null {
     const user = localStorage.getItem(this.userKey);
-
     return user ? JSON.parse(user) as User : null;
   }
 
@@ -68,7 +64,7 @@ export class AuthService {
   clearSession(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.userKey);
-    this.authenticatedSubject.next(false);
+    this.isAuth.set(false);
   }
 
   private hasToken(): boolean {
@@ -78,6 +74,6 @@ export class AuthService {
   private storeSession(response: AuthResponse): void {
     localStorage.setItem(this.tokenKey, response.accessToken);
     localStorage.setItem(this.userKey, JSON.stringify(response.user));
-    this.authenticatedSubject.next(true);
+    this.isAuth.set(true);
   }
 }

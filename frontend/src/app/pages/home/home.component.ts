@@ -1,7 +1,7 @@
-import { Component, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Product } from '../../models/product';
 import { Category } from '../../models/category';
 import { ProductService } from '../../services/product.service';
@@ -21,6 +21,7 @@ import { extractErrorMessage } from '../../utils/error.util';
 export class HomeComponent {
   private productService = inject(ProductService);
   private categoryService = inject(CategoryService);
+  private router = inject(Router);
 
   readonly searchText = signal('');
   readonly selectedCategory = signal('');
@@ -29,55 +30,48 @@ export class HomeComponent {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  /** Debounce window for search/category changes, in milliseconds. */
-  private static readonly SEARCH_DEBOUNCE_MS = 300;
-
   constructor() {
     this.loadCategories();
+    this.loadProducts('', '');
+  }
 
-    effect((onCleanup) => {
-      const search = this.searchText();
-      const categoryId = this.selectedCategory();
-      const timer = setTimeout(() => {
-        this.loadProducts(search, categoryId);
-      }, HomeComponent.SEARCH_DEBOUNCE_MS);
-      onCleanup(() => clearTimeout(timer));
-    }, { allowSignalWrites: true });
+  onSearchChange(value: string): void {
+    this.searchText.set(value);
+    this.loadProducts(value, this.selectedCategory());
+  }
+
+  onCategoryChange(value: string): void {
+    this.selectedCategory.set(value);
+    this.loadProducts(this.searchText(), value);
   }
 
   onProductClick(id: string): void {
-    console.log('Product clicked:', id);
+    this.router.navigate(['/products', id]);
   }
 
   private loadCategories(): void {
-    this.categoryService
-      .getAll()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (cats) => this.categories.set(cats),
-        error: (err) => {
-          this.errorMessage.set(extractErrorMessage(err, 'No se pudieron cargar las categorías'));
-          this.categories.set([]);
-        }
-      });
+    this.categoryService.getAll().subscribe({
+      next: (cats) => this.categories.set(cats),
+      error: (err) => {
+        this.errorMessage.set(extractErrorMessage(err, 'No se pudieron cargar las categorías'));
+        this.categories.set([]);
+      }
+    });
   }
 
   private loadProducts(search: string, categoryId: string): void {
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.productService
-      .getAll(search || undefined, categoryId || undefined)
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (response) => {
-          this.products.set(response.data);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.errorMessage.set(extractErrorMessage(err, 'No se pudieron cargar los productos. Intenta de nuevo.'));
-          this.products.set([]);
-          this.loading.set(false);
-        }
-      });
+    this.productService.getAll(search || undefined, categoryId || undefined).subscribe({
+      next: (response) => {
+        this.products.set(response.data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.errorMessage.set(extractErrorMessage(err, 'No se pudieron cargar los productos. Intenta de nuevo.'));
+        this.products.set([]);
+        this.loading.set(false);
+      }
+    });
   }
 }

@@ -104,6 +104,168 @@ Refactor de Home para usar `ProductCardComponent` en vez del `<article class="ca
 
 ---
 
+## Refactor a "nivel básico" para sustentación
+
+- **Día:** Jueves
+- **Rama:** `refactor/basic-level-simplification` (propuesta)
+- **PR:** pendiente
+- **Motivación:** revisión de alineación con `gistfile1.md`, `backend/FRONTEND_GUIDE.md` y `backend/README.md` más pedido explícito del equipo de "nivel muy básico, sin funciones complejas o cosas difíciles de sustentar ante el profesor".
+
+### Qué
+
+1. **Bug fix:** `onProductClick` en Home solo hacía `console.log` — ahora navega a `/products/:id` (antes la card no llevaba a ningún lado).
+2. **Ruta alineada al spec:** `app.routes.ts` cambia de `/product/:id` a `/products/:id` (coincide con `gistfile1.md` línea 80 y la tabla de endpoints del README raíz).
+3. **Paginación borrada de Products:** `currentPage` / `pageSize` / `totalPages` / `goFirst-Prev-Next-Last` removidos. El spec dice *"No es necesario implementar paginación"*.
+4. **`effect()` + debounce quitado de Home:** reemplazado por `onSearchChange` + `onCategoryChange` directos. Más fácil de explicar.
+5. **`BehaviorSubject` → `signal<boolean>`** en `AuthService`. `isAuth()` reemplaza al `isAuthenticated$` + `async pipe`. Sin `BehaviorSubject` ni `asObservable`.
+6. **`takeUntilDestroyed()` quitado** de todos los `.subscribe()` de pages. Las pages viven poco; las subscripciones se limpian con la página.
+7. **`input()` / `output()` signal-based → `@Input` / `@Output`** en `product-card`, `search-bar`, `loading`. Sintaxis clásica, más familiar para principiantes.
+8. **`safe-return-url` util + lógica `returnUrl`** borrada del guard, interceptor y login. Ahora después de login siempre se va a `/`, y un 401 siempre redirige a `/login` sin query params.
+9. **`finalize()` quitado del logout.** El clear de sesión se hace en el `next`/`error` del componente Navbar.
+10. **8 archivos `.gitkeep` huérfanos** borrados (pages y components ya implementados).
+11. **Warnings de `?.` innecesarios** corregidos (`category` no es nullable en el modelo → `category.name`).
+12. **`@if/@else if` con alias `as p`** reescrito a `product()!.name` porque Angular 18 no soporta alias en `@else if`.
+
+### Dónde
+
+| Archivo | Cambio |
+|---|---|
+| `frontend/src/app/app.routes.ts` | ruta `/products/:id` |
+| `frontend/src/app/pages/home/home.component.ts` | navegar al detalle; sin `effect`/`setTimeout`; sin `takeUntilDestroyed` |
+| `frontend/src/app/pages/home/home.component.html` | handler `onSearchChange` / `onCategoryChange` |
+| `frontend/src/app/pages/products/products.component.ts` / `.html` | sin paginación |
+| `frontend/src/app/pages/product-detail/product-detail.component.ts` / `.html` | sin `takeUntilDestroyed`; `product()!` en vez de alias |
+| `frontend/src/app/pages/login/login.component.ts` | sin `returnUrl`, sin `takeUntilDestroyed` |
+| `frontend/src/app/pages/register/register.component.ts` | sin `takeUntilDestroyed` |
+| `frontend/src/app/pages/favorites/favorites.component.ts` | sin `takeUntilDestroyed` |
+| `frontend/src/app/pages/categories/categories.component.ts` | sin `takeUntilDestroyed` |
+| `frontend/src/app/pages/profile/profile.component.ts` | sin `takeUntilDestroyed` |
+| `frontend/src/app/services/auth.service.ts` | `signal<boolean>` `isAuth`; `logout()` sin `finalize` |
+| `frontend/src/app/components/layout/navbar/navbar.component.ts` / `.html` | getter `isAuthenticated` / `userName`; `clearSession` desde el componente |
+| `frontend/src/app/components/layout/sidebar/sidebar.component.ts` / `.html` | getter `isAuthenticated` |
+| `frontend/src/app/components/ui/product-card/product-card.component.ts` | `@Input` / `@Output` |
+| `frontend/src/app/components/ui/search-bar/search-bar.component.ts` / `.html` | `@Input` / `@Output` |
+| `frontend/src/app/components/ui/loading/loading.component.ts` / `.html` | `@Input` |
+| `frontend/src/app/guards/auth.guard.ts` | sin `safeReturnUrl`, sin `queryParams` |
+| `frontend/src/app/interceptors/auth.interceptor.ts` | sin `NO_REDIRECT_ON_401`, sin `queryParams` |
+| `frontend/src/app/utils/safe-return-url.util.ts` | **borrado** |
+| `frontend/src/app/pages/*/.gitkeep` (×7) | **borrados** |
+| `frontend/src/app/components/ui/product-card/.gitkeep` | **borrado** |
+
+### Por qué
+
+- **Paginación borrada:** el spec es explícito ("no es necesario"). Reducir ~100 líneas y 4 botones/estado que nadie pregunta en la sustentación.
+- **`effect()` + debounce borrado:** un `effect()` con `setTimeout` + `onCleanup` mezcla 3 conceptos (signals, life-cycle, closures). Para principiantes es difícil de defender. Lo reemplazamos por llamadas síncronas en los handlers.
+- **`BehaviorSubject` quitado:** expone tres formas de consultar la misma cosa (`isAuthenticated$`, `isAuthenticated()`, `hasToken()`). Con un `signal<boolean>` basta uno.
+- **`takeUntilDestroyed` quitado:** los `.subscribe()` de pages ocurren una vez por vida de la page; no hay riesgo real de leak para una demo. Y elimina imports de `rxjs-interop`.
+- **`input()`/`output()` → `@Input`/`@Output`:** menos conceptos que aprender; el template sigue siendo igual (`[product]="p"`).
+- **`returnUrl` borrado:** agregado de seguridad que el spec no pide. Volvemos a "después de login vas al home" y listo.
+- **`BehaviorSubject` + `Observable` + `async pipe` en navbar:** había tres formas de leer auth. Ahora solo el `signal()`.
+- **Resultado de build:** `npm run build` exit 0; `npm run lint` "All files pass linting". Bundle 400 kB, lazy chunks por página.
+
+---
+
+## Flujo de demo sugerido (sustentación viernes)
+
+Orden recomendado para mostrar todo el flujo del spec en 10-12 minutos. Asume backend corriendo en `:3000` y frontend en `:4200`.
+
+### 1. Arranque
+1. `cd backend && npm run start:dev` → API en `http://localhost:3000`
+2. `cd frontend && npm start` → Web en `http://localhost:4200`
+3. Mostrar Swagger en `http://localhost:3000/api/docs` y decir "acá está toda la API probada en vivo".
+
+### 2. Home (público)
+1. Abrir `http://localhost:4200/` → ven el grid de productos.
+2. Tipear en la barra de búsqueda → filtrado en vivo.
+3. Elegir una categoría → filtrado combinado.
+4. Click en una card → navega a `/products/:id` (detalle).
+
+### 3. Detalle (público)
+1. La pantalla muestra nombre, descripción, precio, stock, categoría, galería de imágenes.
+2. Sin login, **no** aparecen los botones de favoritos.
+
+### 4. Registro
+1. Navbar → **Registrarse**.
+2. Completar nombre, email, password (mín. 6), confirmar.
+3. Al enviar, se llama `POST /auth/register`, se guarda el JWT y se redirige al Home.
+4. La Navbar ahora muestra: Favoritos, Perfil, Productos, Categorías, **Cerrar sesión**.
+
+### 5. Rutas protegidas (AuthGuard)
+1. Si no estuvieras logueado, intentar entrar a `/products` → el guard te manda a `/login`.
+2. Probar manualmente: logout primero, luego en la barra de direcciones escribir `http://localhost:4200/profile` → redirige a `/login`.
+
+### 6. Productos (CRUD protegido)
+1. Navbar → **Productos**.
+2. Listado en tabla.
+3. **Crear:** "+ Nuevo producto" → nombre, descripción, precio, stock, categoría, imágenes (URLs) → Guardar.
+4. **Editar:** botón Editar en una fila → modal con datos → Guardar.
+5. **Eliminar:** botón Eliminar → confirmar → desaparece.
+
+### 7. Categorías (CRUD protegido)
+1. Navbar → **Categorías**.
+2. Crear, editar, eliminar categorías (mismo patrón).
+
+### 8. Favoritos
+1. En el detalle de un producto → **Agregar a favoritos** (`POST /favorites/:id`).
+2. Navbar → **Favoritos** → ve el producto listado (reusa `ProductCard`).
+3. **Quitar de favoritos** → desaparece.
+
+### 9. Perfil
+1. Navbar → **Perfil** → ve nombre, email, fecha de registro (pipe `date`).
+2. Cambiar contraseña con la contraseña actual y la nueva (mín. 6, distinta a la actual).
+3. Mensaje de éxito del backend.
+
+### 10. HTTP Interceptor (401)
+1. Abrir DevTools → Application → Local Storage → borrar `accessToken`.
+2. Hacer cualquier acción → el backend responde 401 → el interceptor limpia sesión y redirige a `/login`.
+
+### 11. Logout
+1. Navbar → **Cerrar sesión** → llama `POST /auth/logout`, borra token local, redirige al Home.
+2. La Navbar vuelve a mostrar Iniciar Sesión / Registrarse.
+
+### Mapa pieza-por-pieza (para preguntas)
+
+Si el profesor pregunta "¿qué hace cada parte?", explicar en orden:
+
+```
+Usuario → click en link
+   ↓
+Angular Router (app.routes.ts)  →  decide qué componente renderizar
+   ↓
+Auth Guard (auth.guard.ts)       →  si la ruta es privada, ¿hay JWT?
+   ↓ (sí)
+Componente (pages/*)             →  pagina renderizada, pide datos
+   ↓
+Service (services/*.ts)          →  hace la llamada HTTP
+   ↓
+HttpInterceptor (auth.interceptor.ts) →  agrega "Authorization: Bearer <token>"
+   ↓
+HttpClient                       →  sale hacia la API
+   ↓
+NestJS (backend)                 →  valida JWT, responde 200/4xx/5xx
+   ↓
+Response vuelve por el interceptor → si es 401, limpia sesión y va a /login
+   ↓
+Service recibe la respuesta (Observable.subscribe)
+   ↓
+Componente actualiza signal() → UI re-renderiza
+```
+
+Los conceptos del spec demostrados:
+
+- **Pages** (Home, Login, Register, Products, Categories, Favorites, Profile, ProductDetail) ✅
+- **Components** (Navbar, Sidebar, Footer, ProductCard, Loading, SearchBar) ✅
+- **Data Binding** (property, event, two-way `ngModel`, interpolación) ✅
+- **Control Flow** (`@if`, `@for` con `track`) ✅
+- **Pipes** (`currency` en productos, `date` en perfil) ✅
+- **DI moderna** (`inject()` en todos los services) ✅
+- **Services** (AuthService, ProductService, CategoryService, FavoritesService, UserService) ✅
+- **Routing** + **Lazy Loading** (`loadComponent`) ✅
+- **Auth Guard** + **HTTP Interceptor** ✅
+- **Manejo de errores 400/401/404/409** vía `extractErrorMessage` ✅
+
+---
+
 ## Convenciones (para que cada entrada se vea igual)
 
 - *Qué:* bullets cortos, máximo 4-5 puntos

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { Product } from '../../../models/product';
 
@@ -10,10 +10,10 @@ import { Product } from '../../../models/product';
   styleUrl: './product-card.component.scss'
 })
 export class ProductCardComponent {
-  readonly product = input.required<Product>();
-  readonly productClick = output<string>();
+  @Input({ required: true }) product!: Product;
+  @Output() productClick = new EventEmitter<string>();
 
   onClick(): void {
-    this.productClick.emit(this.product().id);
+    this.productClick.emit(this.product.id);
   }
 }

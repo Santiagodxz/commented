@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -9,6 +9,6 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './search-bar.component.scss'
 })
 export class SearchBarComponent {
-  readonly value = input<string>('');
-  readonly search = output<string>();
+  @Input() value = '';
+  @Output() search = new EventEmitter<string>();
 }

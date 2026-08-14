@@ -13,5 +13,7 @@ import { AuthService } from '../../../services/auth.service';
 export class SidebarComponent {
   private authService = inject(AuthService);
 
-  isAuthenticated$ = this.authService.isAuthenticated$;
+  get isAuthenticated(): boolean {
+    return this.authService.isAuthenticated();
+  }
 }

@@ -4,12 +4,12 @@
   <div class="filters">
     <app-search-bar
       [value]="searchText()"
-      (search)="searchText.set($event)"
+      (search)="onSearchChange($event)"
     ></app-search-bar>
 
     <select
       [ngModel]="selectedCategory()"
-      (ngModelChange)="selectedCategory.set($event)"
+      (ngModelChange)="onCategoryChange($event)"
     >
       <option value="">Todas las categorías</option>
       @for (cat of categories(); track cat.id) {

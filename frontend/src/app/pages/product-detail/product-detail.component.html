@@ -23,9 +23,9 @@
         <p class="description">{{ product()!.description || 'Sin descripcion' }}</p>
         <p class="price">{{ product()!.price | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
         <p class="stock">Stock: {{ product()!.stock }}</p>
-        <p class="category">Categoria: {{ product()!.category?.name }}</p>
+        <p class="category">Categoria: {{ product()!.category.name }}</p>
 
-        @if (isAuthenticated$ | async) {
+        @if (isAuthenticated) {
           <div class="actions">
             <button type="button" (click)="addToFavorite()">Agregar a favoritos</button>
             <button type="button" (click)="removeFromFavorite()">Quitar de favoritos</button>

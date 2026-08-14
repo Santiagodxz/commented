@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProductService } from '../../services/product.service';
 import { AuthService } from '../../services/auth.service';
 import { FavoritesService } from '../../services/favorites.service';
@@ -26,8 +25,6 @@ export class ProductDetailComponent implements OnInit {
   errorMsg = signal('');
   message = signal('');
 
-  isAuthenticated$ = this.authService.isAuthenticated$;
-
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
@@ -35,20 +32,22 @@ export class ProductDetailComponent implements OnInit {
     }
   }
 
+  get isAuthenticated(): boolean {
+    return this.authService.isAuthenticated();
+  }
+
   loadProduct(id: string) {
     this.loading.set(true);
-    this.productService.getOne(id)
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (p) => {
-          this.product.set(p);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.errorMsg.set(extractErrorMessage(err, 'Producto no encontrado'));
-          this.loading.set(false);
-        }
-      });
+    this.productService.getOne(id).subscribe({
+      next: (p) => {
+        this.product.set(p);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.errorMsg.set(extractErrorMessage(err, 'Producto no encontrado'));
+        this.loading.set(false);
+      }
+    });
   }
 
   addToFavorite() {
@@ -56,12 +55,10 @@ export class ProductDetailComponent implements OnInit {
     if (!p) return;
     this.errorMsg.set('');
     this.message.set('');
-    this.favoritesService.add(p.id)
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: () => this.message.set('Agregado a favoritos'),
-        error: (err) => this.errorMsg.set(extractErrorMessage(err, 'No se pudo agregar a favoritos')),
-      });
+    this.favoritesService.add(p.id).subscribe({
+      next: () => this.message.set('Agregado a favoritos'),
+      error: (err) => this.errorMsg.set(extractErrorMessage(err, 'No se pudo agregar a favoritos')),
+    });
   }
 
   removeFromFavorite() {
@@ -69,11 +66,9 @@ export class ProductDetailComponent implements OnInit {
     if (!p) return;
     this.errorMsg.set('');
     this.message.set('');
-    this.favoritesService.remove(p.id)
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: () => this.message.set('Removido de favoritos'),
-        error: (err) => this.errorMsg.set(extractErrorMessage(err, 'No se pudo quitar de favoritos')),
-      });
+    this.favoritesService.remove(p.id).subscribe({
+      next: () => this.message.set('Removido de favoritos'),
+      error: (err) => this.errorMsg.set(extractErrorMessage(err, 'No se pudo quitar de favoritos')),
+    });
   }
 }
