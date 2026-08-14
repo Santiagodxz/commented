@@ -1,0 +1,35 @@
+<!-- ============================================================ -->
+<!-- Template: profile.component.html — Perfil de usuario         -->
+<!-- ============================================================ -->
+
+<h2>Mi perfil</h2>
+
+@if (errorMsg()) { <p class="error">{{ errorMsg() }}</p> }
+@if (successMsg()) { <p class="success">{{ successMsg() }}</p> }
+@if (loading()) { <p class="loading">Cargando perfil...</p> }
+
+<!-- @if (user(); as u): si user() no es null, guarda su valor en 'u'.
+     Esto permite usar {{ u.name }} en vez de {{ user()!.name }}. -->
+@if (user(); as u) {
+  <div class="profile-info">
+    <p><strong>Nombre:</strong> {{ u.name }}</p>
+    <p><strong>Email:</strong> {{ u.email }}</p>
+    <!-- Pipe | date:'longDate': formatea la fecha como "August 14, 2026" -->
+    <p><strong>Miembro desde:</strong> {{ u.createdAt | date:'longDate' }}</p>
+  </div>
+}
+
+<h3>Cambiar contraseña</h3>
+
+<form (ngSubmit)="changePassword()">
+  <label>Contraseña actual *</label>
+  <input type="password" [(ngModel)]="currentPassword" name="currentPassword" required />
+
+  <label>Nueva contraseña *</label>
+  <input type="password" [(ngModel)]="newPassword" name="newPassword" required minlength="6" />
+
+  <label>Confirmar nueva contraseña *</label>
+  <input type="password" [(ngModel)]="newPassword2" name="newPassword2" required minlength="6" />
+
+  <button type="submit">Actualizar contraseña</button>
+</form>

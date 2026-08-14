@@ -1,0 +1,26 @@
+<!-- ============================================================ -->
+<!-- Template: product-card.component.html — Tarjeta de producto  -->
+<!-- ============================================================ -->
+<!-- Tarjeta visual que muestra imagen, nombre, precio y categoría -->
+<!-- Hacer clic emite productClick con el ID -->
+
+<div class="product-card" (click)="onImageClick()" role="button" tabindex="0"
+     (keydown.enter)="onImageClick()">
+  <!-- (keydown.enter): permite navegar con teclado (accesibilidad). -->
+  <!-- role="button" + tabindex="0": le dice al navegador que es un botón. -->
+
+  @if (product().images && product().images.length > 0) {
+    <!-- [src]="product().images[0].url": Property Binding — Angular evalúa la
+         expresión y asigna el resultado como valor del atributo src. -->
+    <img [src]="product().images[0].url" [alt]="product().name" class="card-image" />
+  } @else {
+    <div class="card-image placeholder">Sin imagen</div>
+  }
+
+  <div class="card-body">
+    <h3 class="card-title">{{ product().name }}</h3>
+    <p class="card-category">{{ product().category.name }}</p>
+    <!-- Pipe | currency: formatea el número como moneda -->
+    <p class="card-price">{{ product().price | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
+  </div>
+</div>

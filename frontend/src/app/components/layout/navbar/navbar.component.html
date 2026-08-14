@@ -1,0 +1,34 @@
+<!-- ============================================================ -->
+<!-- Template: navbar.component.html — Barra de navegación       -->
+<!-- ============================================================ -->
+<!-- navbar: barra superior con navegación principal              -->
+
+<nav class="navbar">
+  <!-- Logo/título de la aplicación -->
+  <a class="brand" routerLink="/">Gestion de Productos</a>
+
+  <!-- Enlaces de navegación -->
+  <ul class="nav-links">
+    <li><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a></li>
+
+    <!-- @if: solo muestra enlaces protegidos si el usuario está autenticado.
+         isAuthenticated es un getter del componente. -->
+    @if (isAuthenticated) {
+      <li><a routerLink="/products" routerLinkActive="active">Productos</a></li>
+      <li><a routerLink="/categories" routerLinkActive="active">Categorias</a></li>
+      <li><a routerLink="/favorites" routerLinkActive="active">Favoritos</a></li>
+      <li><a routerLink="/profile" routerLinkActive="active">Mi perfil</a></li>
+    }
+  </ul>
+
+  <!-- Botones de sesión: Login/Registro si no autenticado, o Perfil/Salir si sí -->
+  <div class="auth-buttons">
+    @if (isAuthenticated) {
+      <span class="user-name">{{ currentUser?.name }}</span>
+      <button type="button" (click)="logout()">Salir</button>
+    } @else {
+      <a routerLink="/login">Ingresar</a>
+      <a routerLink="/register">Crear cuenta</a>
+    }
+  </div>
+</nav>

@@ -1,0 +1,106 @@
+<!-- ============================================================ -->
+<!-- Template: products.component.html — CRUD de productos        -->
+<!-- ============================================================ -->
+
+<h2>Productos</h2>
+
+<!-- Botón para abrir el formulario de crear nuevo producto -->
+<button type="button" (click)="openNew()">+ Nuevo producto</button>
+
+<!-- Mensaje de error global -->
+@if (errorMsg()) {
+  <p class="error">{{ errorMsg() }}</p>
+}
+
+<!-- Spinner de carga -->
+@if (loading()) {
+  <p class="loading">Cargando productos...</p>
+}
+
+<!-- Tabla de productos -->
+<table>
+  <thead>
+    <tr>
+      <th>Nombre</th>
+      <th>Categoría</th>
+      <th>Precio</th>
+      <th>Stock</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- @for: recorre el array de productos.
+         track p.id: Angular identifica cada fila por su ID para
+         optimizar las actualizaciones del DOM. -->
+    @for (p of products(); track p.id) {
+      <tr>
+        <!-- Interpolación: {{ exp }} muestra el valor en la pantalla -->
+        <td>{{ p.name }}</td>
+        <td>{{ p.category.name }}</td>
+        <!-- Pipe: | currency formatea el número como moneda.
+             'COP' = pesos colombianos, 'symbol-narrow' = sin símbolo $,
+             '1.0-0' = sin decimales -->
+        <td>{{ p.price | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
+        <td>{{ p.stock }}</td>
+        <td>
+          <!-- Event Binding: (click) se ejecuta cuando el usuario hace clic -->
+          <button type="button" (click)="openEdit(p)">Editar</button>
+          <button type="button" (click)="delete(p)">Eliminar</button>
+        </td>
+      </tr>
+    <!-- @empty: se muestra cuando el array está vacío -->
+    } @empty {
+      <tr><td colspan="5" class="empty">No hay productos todavía.</td></tr>
+    }
+  </tbody>
+</table>
+
+<!-- Modal de formulario (se muestra/oculta con showForm) -->
+@if (showForm) {
+  <div class="modal">
+    <div class="modal-box">
+      <!-- Interpolación: muestra "Editar" o "Nuevo" según editingId -->
+      <h3>{{ editingId ? 'Editar producto' : 'Nuevo producto' }}</h3>
+
+      <label>Nombre *</label>
+      <input type="text" [(ngModel)]="form.name" name="name" />
+
+      <label>Descripción</label>
+      <textarea rows="3" [(ngModel)]="form.description" name="description"></textarea>
+
+      <label>Precio *</label>
+      <input type="number" [(ngModel)]="form.price" name="price" min="0" />
+
+      <label>Stock *</label>
+      <input type="number" [(ngModel)]="form.stock" name="stock" min="0" />
+
+      <label>Categoría *</label>
+      <select [(ngModel)]="form.categoryId" name="categoryId">
+        <option value="">-- Selecciona --</option>
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+
+      <label>Imágenes (URL)</label>
+      <div class="image-list">
+        <!-- $index: variable especial de @for que indica la posición actual -->
+        @for (img of form.images; track img; let i = $index) {
+          <div class="image-row">
+            <img [src]="img" alt="img" width="60" />
+            <button type="button" (click)="removeImage(i)">Quitar</button>
+          </div>
+        }
+      </div>
+      <div class="image-input">
+        <input type="url" placeholder="https://..." [(ngModel)]="imageUrl" name="imageUrl" />
+        <button type="button" (click)="addImage()">Agregar</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" (click)="save()">Guardar</button>
+        <button type="button" (click)="cancel()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+}

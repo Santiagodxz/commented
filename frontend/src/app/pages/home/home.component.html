@@ -1,0 +1,64 @@
+<!-- ============================================================ -->
+<!-- Template: home.component.html — Página principal             -->
+<!-- ============================================================ -->
+
+<div class="home">
+  <h1>Productos</h1>
+
+  <!-- Filtros: barra de búsqueda + select de categorías -->
+  <div class="filters">
+    <!-- <app-search-bar>: componente reutilizable de búsqueda.
+         [value]="searchText()": Property Binding — pasa el valor del
+         signal searchText al componente hijo.
+         (search)="onSearchChange($event)": Event Binding — cuando el
+         hijo emite el evento 'search', se ejecuta onSearchChange.
+         $event contiene el texto que el usuario escribió. -->
+    <app-search-bar
+      [value]="searchText()"
+      (search)="onSearchChange($event)"
+    ></app-search-bar>
+
+    <!-- <select> con [(ngModel)]: Two-way Binding.
+         Cuando el usuario cambia la selección, se actualiza
+         selectedCategory Y se ejecuta onCategoryChange. -->
+    <select
+      [ngModel]="selectedCategory()"
+      (ngModelChange)="onCategoryChange($event)"
+    >
+      <option value="">Todas las categorías</option>
+      <!-- @for: directiva de control de flujo que recorre un array.
+           track cat.id: le dice a Angular cómo identificar cada elemento
+           para optimizar el rendimiento. -->
+      @for (cat of categories(); track cat.id) {
+        <option [value]="cat.id">{{ cat.name }}</option>
+      }
+    </select>
+  </div>
+
+  <!-- Mostrar contenido según el estado (carga, error, vacío, datos) -->
+
+  <!-- @if: directiva condicional. Si loading() es true, muestra el spinner. -->
+  @if (loading()) {
+    <app-loading message="Cargando productos..."></app-loading>
+
+  <!-- @else if: si hay error, muestra el mensaje de error. -->
+  } @else if (errorMessage() !== null) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+
+  <!-- Si no hay productos, muestra mensaje vacío. -->
+  } @else if (products().length === 0) {
+    <p class="empty">No hay productos para mostrar.</p>
+
+  <!-- Si hay productos, los muestra en una cuadrícula. -->
+  } @else {
+    <div class="grid">
+      <!-- @for: recorre cada producto y renderiza un ProductCard. -->
+      @for (p of products(); track p.id) {
+        <!-- [product]="p": Property Binding — pasa el objeto producto al card.
+             (productClick)="onProductClick($event)": cuando el usuario
+             hace clic en el card, se navega al detalle del producto. -->
+        <app-product-card [product]="p" (productClick)="onProductClick($event)"></app-product-card>
+      }
+    </div>
+  }
+</div>

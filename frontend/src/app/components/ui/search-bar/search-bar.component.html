@@ -1,0 +1,18 @@
+<!-- ============================================================ -->
+<!-- Template: search-bar.component.html — Barra de búsqueda      -->
+<!-- ============================================================ -->
+
+<!-- input de búsqueda que se ve en todas las páginas de listado -->
+<div class="search-bar">
+  <span class="search-icon" aria-hidden="true">🔍</span>
+  <input
+    type="text"
+    placeholder="Buscar..."
+    [value]="value()"
+    (input)="onInput($event)"
+    class="search-input"
+  />
+  <!-- [value]="value()": Property Binding — sincroniza el input con el signal.
+       (input)="onInput($event)": Event Binding — cuando el usuario escribe,
+       ejecuta onInput que emite el valor al padre. -->
+</div>

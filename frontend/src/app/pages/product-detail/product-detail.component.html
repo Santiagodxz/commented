@@ -1,0 +1,49 @@
+<!-- ============================================================ -->
+<!-- Template: product-detail.component.html — Detalle producto   -->
+<!-- ============================================================ -->
+
+<div class="product-detail container py-4">
+  <!-- routerLink="/": enlace para volver al Home -->
+  <a routerLink="/" class="back-link">&larr; Volver al inicio</a>
+
+  @if (loading()) {
+    <p class="loading">Cargando producto...</p>
+  } @else if (errorMsg()) {
+    <p class="error">{{ errorMsg() }}</p>
+  } @else if (product()) {
+    <!-- product()! : el ! le dice a TypeScript que no es null
+         (ya sabemos que no lo es por el @if anterior) -->
+    <h1>{{ product()!.name }}</h1>
+
+    <div class="detail-grid">
+      <div class="images">
+        @if (product()!.images && product()!.images.length > 0) {
+          @for (img of product()!.images; track img.id) {
+            <img [src]="img.url" [alt]="product()!.name" class="product-image" />
+          }
+        } @else {
+          <div class="no-image">Sin imagen</div>
+        }
+      </div>
+
+      <div class="info">
+        <p class="description">{{ product()!.description || 'Sin descripcion' }}</p>
+        <!-- Pipe currency: formatea el precio como moneda colombiana -->
+        <p class="price">{{ product()!.price | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
+        <p class="stock">Stock: {{ product()!.stock }}</p>
+        <p class="category">Categoria: {{ product()!.category.name }}</p>
+
+        <!-- Botones de favoritos solo se muestran si el usuario está autenticado -->
+        @if (isAuthenticated) {
+          <div class="actions">
+            <button type="button" (click)="addToFavorite()">Agregar a favoritos</button>
+            <button type="button" (click)="removeFromFavorite()">Quitar de favoritos</button>
+            @if (message()) {
+              <p class="message">{{ message() }}</p>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
